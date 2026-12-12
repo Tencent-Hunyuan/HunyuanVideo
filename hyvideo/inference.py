@@ -543,11 +543,7 @@ class HunyuanVideoSampler(Inference):
                 for _ in range(batch_size * num_videos_per_prompt)
             ]
         elif isinstance(seed, int):
-            seeds = [
-                seed + i
-                for _ in range(batch_size)
-                for i in range(num_videos_per_prompt)
-            ]
+            seeds = [seed + i for i in range(batch_size * num_videos_per_prompt)]
         elif isinstance(seed, (list, tuple)):
             if len(seed) == batch_size:
                 seeds = [
@@ -596,7 +592,7 @@ class HunyuanVideoSampler(Inference):
         # ========================================================================
         if not isinstance(prompt, str):
             raise TypeError(f"`prompt` must be a string, but got {type(prompt)}")
-        prompt = [prompt.strip()]
+        prompt = [prompt.strip()] * batch_size
 
         # negative prompt
         if negative_prompt is None or negative_prompt == "":
@@ -607,7 +603,7 @@ class HunyuanVideoSampler(Inference):
             raise TypeError(
                 f"`negative_prompt` must be a string, but got {type(negative_prompt)}"
             )
-        negative_prompt = [negative_prompt.strip()]
+        negative_prompt = [negative_prompt.strip()] * batch_size
 
         # ========================================================================
         # Scheduler
@@ -669,7 +665,7 @@ class HunyuanVideoSampler(Inference):
             enable_tiling=self.args.vae_tiling,
         )[0]
         out_dict["samples"] = samples
-        out_dict["prompts"] = prompt
+        out_dict["prompts"] = [text for text in prompt for _ in range(num_videos_per_prompt)]
 
         gen_time = time.time() - start_time
         logger.info(f"Success, time: {gen_time}")
